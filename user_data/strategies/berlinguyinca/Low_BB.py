@@ -1,5 +1,5 @@
 # --- Do not remove these libs ---
-from freqtrade.strategy.interface import IStrategy
+from freqtrade.strategy import IStrategy
 from typing import Dict, List
 from functools import reduce
 from pandas import DataFrame
@@ -29,6 +29,7 @@ class Low_BB(IStrategy):
         buy after crossing .98 * lower_bb and sell if trailing stop loss is hit
     """
 
+    INTERFACE_VERSION: int = 3
     # Minimal ROI designed for the strategy.
     # This attribute will be overridden if the config file contains "minimal_roi"
     minimal_roi = {
@@ -65,8 +66,8 @@ class Low_BB(IStrategy):
         # dataframe['mfi'] = ta.MFI(dataframe)
         # dataframe['rsi'] = ta.RSI(dataframe, timeperiod=7)
 
-        # dataframe['canbuy'] = np.NaN
-        # dataframe['canbuy2'] = np.NaN
+        # dataframe['canbuy'] = np.nan
+        # dataframe['canbuy2'] = np.nan
         # dataframe.loc[dataframe.close.rolling(49).min() <= 1.1 * dataframe.close, 'canbuy'] == 1
         # dataframe.loc[dataframe.close.rolling(600).max() < 1.2 * dataframe.close, 'canbuy'] = 1
         # dataframe.loc[dataframe.close.rolling(600).max() * 0.8 >  dataframe.close, 'canbuy2'] = 1
@@ -79,7 +80,7 @@ class Low_BB(IStrategy):
 
         return dataframe
 
-    def populate_buy_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
+    def populate_entry_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
         """
         Based on TA indicators, populates the buy signal for the given dataframe
         :param dataframe: DataFrame
@@ -92,11 +93,11 @@ class Low_BB(IStrategy):
 
             )
             ,
-            'buy'] = 1
+            'enter_long'] = 1
 
         return dataframe
 
-    def populate_sell_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
+    def populate_exit_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
         """
         Based on TA indicators, populates the sell signal for the given dataframe
         :param dataframe: DataFrame
@@ -104,5 +105,5 @@ class Low_BB(IStrategy):
         """
         dataframe.loc[
             (),
-            'sell'] = 1
+            'exit_long'] = 1
         return dataframe

@@ -6,26 +6,27 @@
 #       "method": "AgeFilter",
 #       "min_days_listed": 30
 #   },
-# IMPORTANT: INSTALL TA BEFOUR RUN(pip install ta)
+# IMPORTANT: INSTALL TA BEFORE RUN(pip install ta)
 # IMPORTANT: Use Smallest "max_open_trades" for getting best results inside config.json
 
 # --- Do not remove these libs ---
 import logging
+from functools import reduce
 
-from numpy.lib import math
-from freqtrade.strategy.interface import IStrategy
-from pandas import DataFrame
-# --------------------------------
-
+import freqtrade.vendor.qtpylib.indicators as qtpylib
+import numpy as np
 # Add your lib to import here
 # import talib.abstract as ta
 import pandas as pd
+from freqtrade.strategy import IStrategy
+from numpy.lib import math
+from pandas import DataFrame
 # import talib.abstract as ta
 from ta import add_all_ta_features
 from ta.utils import dropna
-import freqtrade.vendor.qtpylib.indicators as qtpylib
-from functools import reduce
-import numpy as np
+
+# --------------------------------
+
 
 
 class GodStra(IStrategy):
@@ -37,6 +38,7 @@ class GodStra(IStrategy):
     # | * Best |   2/500 |       10 |      7    0    3 |       18.76% |  983.46414442 USDT  (187.58%) |        360.0 m |    -4.32665 |
     # | * Best |   5/500 |        9 |      8    0    1 |       21.83% | 1,060.11476586 USDT  (196.50%) |      3,440.0 m |     -7.0696 |
 
+    INTERFACE_VERSION: int = 3
     # Buy hyperspace params:
     buy_params = {
         'buy-cross-0': 'volatility_kcc',
@@ -75,18 +77,27 @@ class GodStra(IStrategy):
     timeframe = '12h'
     print('Add {\n\t"method": "AgeFilter",\n\t"min_days_listed": 30\n},\n to your pairlists in config (Under StaticPairList)')
 
+    def dna_size(self, dct: dict):
+        def int_from_str(st: str):
+            str_int = ''.join([d for d in st if d.isdigit()])
+            if str_int:
+                return int(str_int)
+            return -1  # in case if the parameter somehow doesn't have index
+        return len({int_from_str(digit) for digit in dct.keys()})
+
     def populate_indicators(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
         # Add all ta features
         dataframe = dropna(dataframe)
         dataframe = add_all_ta_features(
-            dataframe, open="open", high="high", low="low", close="close", volume="volume", fillna=True)
+            dataframe, open="open", high="high", low="low", close="close", volume="volume",
+            fillna=True)
         # dataframe.to_csv("df.csv", index=True)
         return dataframe
 
-    def populate_buy_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
+    def populate_entry_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
         conditions = list()
         # /5: Cuz We have 5 Group of variables inside buy_param
-        for i in range(int(len(self.buy_params)/5)):
+        for i in range(self.dna_size(self.buy_params)):
 
             OPR = self.buy_params[f'buy-oper-{i}']
             IND = self.buy_params[f'buy-indicator-{i}']
@@ -122,13 +133,13 @@ class GodStra(IStrategy):
         print(conditions)
         dataframe.loc[
             reduce(lambda x, y: x & y, conditions),
-            'buy'] = 1
+            'enter_long'] = 1
 
         return dataframe
 
-    def populate_sell_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
+    def populate_exit_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
         conditions = list()
-        for i in range(int(len(self.sell_params)/5)):
+        for i in range(self.dna_size(self.sell_params)):
             OPR = self.sell_params[f'sell-oper-{i}']
             IND = self.sell_params[f'sell-indicator-{i}']
             CRS = self.sell_params[f'sell-cross-{i}']
@@ -162,6 +173,6 @@ class GodStra(IStrategy):
 
         dataframe.loc[
             reduce(lambda x, y: x & y, conditions),
-            'sell'] = 1
+            'exit_long'] = 1
 
         return dataframe

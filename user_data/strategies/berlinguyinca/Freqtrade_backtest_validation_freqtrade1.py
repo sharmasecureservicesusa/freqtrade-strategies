@@ -4,7 +4,7 @@
 # The purpose is to test Freqtrade backtest provides like results to a known industry platform.
 #
 # --- Do not remove these libs ---
-from freqtrade.strategy.interface import IStrategy
+from freqtrade.strategy import IStrategy
 from pandas import DataFrame
 # --------------------------------
 
@@ -14,6 +14,7 @@ import freqtrade.vendor.qtpylib.indicators as qtpylib
 
 
 class Freqtrade_backtest_validation_freqtrade1(IStrategy):
+    INTERFACE_VERSION: int = 3
     # Minimal ROI designed for the strategy.
     minimal_roi = {
         "40": 2.0,
@@ -31,19 +32,19 @@ class Freqtrade_backtest_validation_freqtrade1(IStrategy):
         dataframe['slowMA'] = ta.SMA(dataframe, timeperiod=28)
         return dataframe
 
-    def populate_buy_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
+    def populate_entry_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
         dataframe.loc[
             (
                 (dataframe['fastMA'] > dataframe['slowMA'])
             ),
-            'buy'] = 1
+            'enter_long'] = 1
 
         return dataframe
 
-    def populate_sell_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
+    def populate_exit_trend(self, dataframe: DataFrame, metadata: dict) -> DataFrame:
         dataframe.loc[
             (
                 (dataframe['fastMA'] < dataframe['slowMA'])
             ),
-            'sell'] = 1
+            'exit_long'] = 1
         return dataframe
